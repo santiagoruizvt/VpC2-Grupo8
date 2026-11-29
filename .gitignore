@@ -19,6 +19,10 @@ outputs/
 *.engine
 *.zip
 
+# Resultados: se versionan las métricas (CSV), no los pesos
+!results/
+!results/*.csv
+
 # Videos
 *.mp4
 *.avi
