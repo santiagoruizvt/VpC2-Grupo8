@@ -12,6 +12,8 @@ dependencies = [
     "pillow>=10.0",
     "opencv-python>=4.9",
     "tqdm>=4.66",
+    "torch>=2.3",
+    "ultralytics>=8.3",
 ]
 
 [dependency-groups]
@@ -22,9 +24,19 @@ dev = [
     "nbformat>=5.10",
 ]
 
-# Las dependencias de deep learning (torch, torchvision, ultralytics, ...) se agregan
-# en la etapa de modelado. Para GPU en Windows conviene declarar el índice de PyTorch
-# con CUDA vía [tool.uv.sources] / [[tool.uv.index]].
+# torch / ultralytics: en Linux/macOS la rueda por defecto de PyPI alcanza (en Linux trae CUDA).
+# Para GPU NVIDIA en Windows hay que usar el índice de PyTorch con CUDA, por ejemplo:
+#
+#   [[tool.uv.index]]
+#   name = "pytorch-cu128"
+#   url = "https://download.pytorch.org/whl/cu128"
+#   explicit = true
+#
+#   [tool.uv.sources]
+#   torch = { index = "pytorch-cu128" }
+#
+# (ajustar cu128 a la versión de CUDA del driver). El entrenamiento se corre en Colab,
+# que ya trae torch con CUDA: ahí solo se instala ultralytics.
 
 [tool.uv]
 package = false

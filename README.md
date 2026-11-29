@@ -56,6 +56,7 @@ notebooks/
 ├── 01_exploracion_pklot.ipynb      # EDA del dataset
 ├── 02_preparacion.ipynb            # limpieza, conversión COCO a YOLO y estrategias de split
 └── 03_entrenamiento_yolo.ipynb     # entrenamiento y evaluación de YOLO (pensado para Colab)
+results/                            # metricas_<modelo>_<estrategia>.csv (versionados)
 ```
 
 Lo que generan los notebooks **no se versiona** (debe estar en el `.gitignore`): `archive/`, `datasets/`, `runs/`, `*.pt` y `*.zip`.
@@ -108,7 +109,7 @@ Lo que generan los notebooks **no se versiona** (debe estar en el `.gitignore`):
 
 **Opción B: máquina local con GPU NVIDIA**
 
-Instalar `ultralytics` con `uv add ultralytics` (para PyTorch con CUDA ver el comentario de `pyproject.toml`) y ejecutar el notebook:
+`uv sync` ya instala `torch` y `ultralytics` (para PyTorch con CUDA en Windows ver el comentario de `pyproject.toml`) y ejecutar el notebook:
 detecta que no está en Colab y usa `datasets/pklot_yolo/` y `runs/` dentro del repo.
 
 **Parámetros** (primera celda del notebook)
@@ -127,6 +128,12 @@ Para comparar modelos o estrategias entre sí conviene **no cambiar** `EPOCHS`, 
 - `<modelo>_<estrategia>/weights/best.pt` y `last.pt`, curvas y `results.csv`.
 - `metricas_<modelo>_<estrategia>.csv`: precision, recall, F1, mAP@0.5, mAP@0.5:0.95 y milisegundos de inferencia, global, por clase y por cámara,
   junto con el `dataset_id` del zip usado.
+
+**Subir los resultados al repo**
+
+1. Descargar de Drive los `metricas_<modelo>_<estrategia>.csv` de `Mi unidad/vpc2/runs/` y copiarlos a `results/`.
+2. Verificar que el `dataset_id` sea `e60503c5` en todos, commitear los CSV y pushear.
+3. Los `best.pt` no se suben al repo (están en el `.gitignore`): quedan en Drive.
 
 **Si Colab se corta durante el entrenamiento**
 
