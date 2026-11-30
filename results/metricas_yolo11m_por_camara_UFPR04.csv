@@ -1,0 +1,3 @@
+subset,run,epochs,dataset_id,n_imgs,P,R,F1,mAP50,mAP50-95,ms_inferencia,ms_preproceso,ms_postproceso,ms_total,mAP50-95 space-empty,mAP50-95 space-occupied
+test (global),yolo11m_por_camara_UFPR04,20,e60503c5,3517,0.52179,0.32815,0.40291,0.29258,0.07766,9.88692,1.27018,1.90316,13.06026,0.05776,0.09755
+test | UFPR04,yolo11m_por_camara_UFPR04,20,e60503c5,3517,0.52179,0.32815,0.40291,0.29258,0.07766,10.63313,1.16052,1.52615,13.3198,0.05776,0.09755
