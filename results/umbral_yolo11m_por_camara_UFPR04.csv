@@ -1,0 +1,3 @@
+run,subset,conf,dataset_id,n_imgs,P,R,F1
+yolo11m_por_camara_UFPR04,test (global),0.25,e60503c5,3517,0.618,0.23804,0.3437
+yolo11m_por_camara_UFPR04,test | UFPR04,0.25,e60503c5,3517,0.618,0.23804,0.3437

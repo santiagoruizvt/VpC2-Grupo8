@@ -1,0 +1,5 @@
+run,subset,conf,dataset_id,n_imgs,P,R,F1
+yolo11m_por_dia,test (global),0.25,e60503c5,1805,0.92425,0.92465,0.92445
+yolo11m_por_dia,test | PUCPR,0.25,e60503c5,660,0.89029,0.86564,0.8778
+yolo11m_por_dia,test | UFPR04,0.25,e60503c5,517,0.99794,0.99984,0.99889
+yolo11m_por_dia,test | UFPR05,0.25,e60503c5,628,0.99812,0.99875,0.99843
