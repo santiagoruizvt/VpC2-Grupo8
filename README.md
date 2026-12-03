@@ -135,6 +135,23 @@ Para comparar modelos o estrategias entre sí conviene **no cambiar** `EPOCHS`, 
 2. Verificar que el `dataset_id` sea `e60503c5` en todos, commitear los CSV y pushear.
 3. Los `best.pt` no se suben al repo (están en el `.gitignore`): quedan en Drive.
 
+**Checklist de corridas** (misma configuración en todas; cambiar solo `STRATEGY` y `MODEL`)
+
+| # | `MODEL` | `STRATEGY` | CSV esperado | Estado |
+|---|---|---|---|---|
+| 1 | `yolo11m.pt` | `oficial` | `metricas_yolo11m_oficial.csv` | [ ] |
+| 2 | `rtdetr-l.pt` | `por_dia` | `metricas_rtdetr-l_por_dia.csv` | [ ] |
+| 3 | `yolo11m.pt` | `por_camara_PUCPR`, `por_camara_UFPR04`, `por_camara_UFPR05` | `metricas_yolo11m_por_camara_<CAM>.csv` | [ ] |
+| 4 | `rtdetr-l.pt` | `por_camara_PUCPR` (si queda tiempo) | `metricas_rtdetr-l_por_camara_PUCPR.csv` | [ ] |
+
+`yolo11m_por_dia` ya está hecho. Notas para RT-DETR-l:
+
+- El notebook elige la clase `RTDETR` solo cuando `MODEL` contiene `rtdetr`.
+- Pesa más que YOLO11m: medir la 1ª época antes de dejarlo correr. Si da CUDA OOM, bajar `BATCH` a 8 y anotarlo en el CSV/informe.
+- Para latencia comparar `ms_total` (preproceso + inferencia + postproceso), porque YOLO paga NMS en el postproceso y RT-DETR no.
+  El CSV de `yolo11m_por_dia` se generó antes de agregar esas columnas: reevaluar `best.pt` con el 03 (secciones 0 a 2 y 4) para completarlas.
+- Para comparar latencia, correr todo en el mismo tipo de GPU (T4).
+
 **Si Colab se corta durante el entrenamiento**
 
 1. Reconectar y ejecutar en orden: configuración, sección 1 (monta Drive y descomprime el zip) y sección 2 (define `meta`).

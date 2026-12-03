@@ -1,0 +1,5 @@
+run,subset,conf,dataset_id,n_imgs,P,R,F1
+rtdetr-l_por_dia,test (global),0.25,e60503c5,1805,0.93254,0.91917,0.9258
+rtdetr-l_por_dia,test | PUCPR,0.25,e60503c5,660,0.90755,0.8556,0.88081
+rtdetr-l_por_dia,test | UFPR04,0.25,e60503c5,517,0.99745,0.99984,0.99864
+rtdetr-l_por_dia,test | UFPR05,0.25,e60503c5,628,0.99731,0.9992,0.99825
