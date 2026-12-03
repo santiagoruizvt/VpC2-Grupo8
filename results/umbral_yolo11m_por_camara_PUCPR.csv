@@ -1,0 +1,3 @@
+run,subset,conf,dataset_id,n_imgs,P,R,F1
+yolo11m_por_camara_PUCPR,test (global),0.25,e60503c5,4473,0.00309,2e-05,3e-05
+yolo11m_por_camara_PUCPR,test | PUCPR,0.25,e60503c5,4473,0.00309,2e-05,3e-05
