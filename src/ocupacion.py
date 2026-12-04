@@ -120,3 +120,21 @@ def metricas_ocupacion(pred, real) -> dict:
     corr = float(np.corrcoef(p, r)[0, 1]) if len(p) > 1 and p.std() > 0 and r.std() > 0 else float("nan")
     return {"n": int(len(p)), "MAE_pp": float(np.abs(e).mean()), "RMSE_pp": float(np.sqrt((e ** 2).mean())),
             "sesgo_pp": float(e.mean()), "pearson_r": corr}
+
+
+def suavizar_ema(serie, alpha: float = 0.3) -> np.ndarray:
+    """Media móvil exponencial de una serie temporal (p. ej. el % de ocupación frame a frame).
+
+    out[t] = alpha * x[t] + (1 - alpha) * out[t-1]. Un NaN (frame sin detecciones) mantiene el último valor suavizado;
+    mientras no haya ningún valor válido, la salida es NaN. alpha = 1 no suaviza.
+    """
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha debe estar en (0, 1]")
+    x = np.asarray(serie, dtype=float)
+    out = np.full(len(x), np.nan)
+    previo = np.nan
+    for i, v in enumerate(x):
+        if not np.isnan(v):
+            previo = v if np.isnan(previo) else alpha * v + (1 - alpha) * previo
+        out[i] = previo
+    return out
