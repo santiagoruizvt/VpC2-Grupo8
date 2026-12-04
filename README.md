@@ -46,8 +46,8 @@ los certificados del sistema: `uv sync --native-tls` (o la variable de entorno `
 
 Para agregar dependencias: `uv add <paquete>` (y commitear `pyproject.toml` + `uv.lock`).
 
-Los notebooks 01 y 02 corren con este entorno. El 03 necesita además `ultralytics` y una GPU, por lo que está pensado para Google Colab
-(ver más abajo).
+Los notebooks 01, 02, 04 y 05 y la demo corren en local con este entorno (sin GPU NVIDIA; el 05 y la demo usan la GPU del Mac o CPU).
+El 03 (entrenamiento) y la sección 7 del 04 necesitan una GPU, por lo que están pensados para Google Colab (ver más abajo).
 
 ## Estructura
 
@@ -55,11 +55,57 @@ Los notebooks 01 y 02 corren con este entorno. El 03 necesita además `ultralyti
 notebooks/
 ├── 01_exploracion_pklot.ipynb      # EDA del dataset
 ├── 02_preparacion.ipynb            # limpieza, conversión COCO a YOLO y estrategias de split
-└── 03_entrenamiento_yolo.ipynb     # entrenamiento y evaluación de YOLO (pensado para Colab)
-results/                            # metricas_<modelo>_<estrategia>.csv (versionados)
+├── 03_entrenamiento_yolo.ipynb     # entrenamiento y evaluación de YOLO / RT-DETR (pensado para Colab)
+├── 04_comparativa.ipynb            # comparativa de modelos y estrategias (lee los CSV de results/)
+└── 05_ocupacion.ipynb              # % de ocupación por imagen, ROI y análisis de errores
+src/
+├── ocupacion.py                    # % de ocupación, ROI, métricas de error y suavizado temporal
+└── demo.py                         # demo: timelapse con plazas y % de ocupación (MP4 + GIF)
+tests/test_ocupacion.py             # pruebas con cajas sintéticas
+results/                            # CSV de métricas y de ocupación (versionados; ver results/README.md)
+docs/demo_ocupacion.gif             # GIF de la demo
 ```
 
-Lo que generan los notebooks **no se versiona** (debe estar en el `.gitignore`): `archive/`, `datasets/`, `runs/`, `*.pt` y `*.zip`.
+Lo que generan los notebooks **no se versiona** (debe estar en el `.gitignore`): `archive/`, `datasets/`, `runs/`, `outputs/`, `*.pt`, `*.zip` y `*.mp4`.
+
+## Resultados
+
+Cifras sobre el **test** de cada estrategia, con `DATASET_ID = e60503c5` (detalle y gráficos en los notebooks 04 y 05).
+
+![Demo](docs/demo_ocupacion.gif)
+
+*Demo: PUCPR, 2012-09-17 (día del test de `por_dia`, que el modelo no vio al entrenar). Cada frame es una imagen real, tomada cada ~5 min.*
+
+**Detección: mAP@0.5:0.95**
+
+| Modelo | Estrategia | Épocas | Global | PUCPR | UFPR04 | UFPR05 |
+|---|---|---|---|---|---|---|
+| YOLO11m | `oficial` | 30 | 0,990 | 0,989 | 0,994 | 0,986 |
+| YOLO11m | `por_dia` | 18 | **0,924** | 0,855 | 0,971 | 0,979 |
+| RT-DETR-l | `por_dia` | 27 | 0,856 | 0,796 | 0,924 | 0,976 |
+| YOLO11m | `por_camara_<CAM>` (test = esa cámara) | 30 / 20 / 20 | – | 0,000 | 0,068 | 0,056 |
+
+- A umbral de confianza fijo (0,25), el F1 global de `por_dia` es casi igual: 0,924 (YOLO11m) y 0,926 (RT-DETR-l). La diferencia está en qué tan ajustadas quedan las cajas.
+- **Velocidad** (T4, FP16, batch 1, mediana de 200 imágenes): YOLO11m 13,6 ms (≈ 74 FPS) y RT-DETR-l 25,8 ms (≈ 39 FPS), unas 1,9 veces más lento.
+  Se mide en una misma sesión (`results/latencia_misma_sesion.csv`); las latencias de los `metricas_*.csv` vienen de sesiones distintas.
+
+**Porcentaje de ocupación** (`yolo11m_por_dia`, 1805 imágenes de test, conf 0,25; error en puntos porcentuales, pp)
+
+| | MAE | Correlación |
+|---|---|---|
+| UFPR04 / UFPR05 | 0,02 / 0,16 pp | 1,000 |
+| PUCPR | 12,6 pp (0,81 pp sin el día 2012-11-06) | 0,543 (0,997) |
+| Global | 4,7 pp (**0,34 pp** sin ese día) | 0,886 (0,999) |
+
+**Conclusiones**
+
+1. **`oficial` infla la métrica** por *leakage* temporal: 0,990 contra 0,924 con `por_dia` (la caída se concentra en PUCPR).
+2. **YOLO11m supera a RT-DETR-l** en precisión de cajas y es casi el doble de rápido; es el modelo de la demo y del cálculo de ocupación.
+3. **No hay generalización a una cámara nueva:** con `por_camara_*` el mAP cae a 0,00–0,07. Para un estacionamiento nuevo hace falta *fine-tuning* con imágenes de ese lugar.
+4. **Casi todo el error de PUCPR viene de un día (2012-11-06) con ground truth anómalo:** las etiquetas marcan ≈ 1 % de ocupación y las imágenes muestran el estacionamiento lleno
+   (confirmado visualmente en una muestra aleatoria de 15 imágenes). Es un **análisis de sensibilidad**: las cifras oficiales son las del test completo. Sin ese día, el mAP@0.5:0.95
+   de PUCPR pasa de 0,846 a 0,946 y el global de 0,921 a 0,962 (calculado en local, puede diferir en el segundo decimal de la tabla de arriba, medida en Colab).
+
 
 ## Cómo reproducir el flujo
 
@@ -139,17 +185,23 @@ Para comparar modelos o estrategias entre sí conviene **no cambiar** `EPOCHS`, 
 
 | # | `MODEL` | `STRATEGY` | CSV esperado | Estado |
 |---|---|---|---|---|
-| 1 | `yolo11m.pt` | `oficial` | `metricas_yolo11m_oficial.csv` | [ ] |
-| 2 | `rtdetr-l.pt` | `por_dia` | `metricas_rtdetr-l_por_dia.csv` | [ ] |
-| 3 | `yolo11m.pt` | `por_camara_PUCPR`, `por_camara_UFPR04`, `por_camara_UFPR05` | `metricas_yolo11m_por_camara_<CAM>.csv` | [ ] |
-| 4 | `rtdetr-l.pt` | `por_camara_PUCPR` (si queda tiempo) | `metricas_rtdetr-l_por_camara_PUCPR.csv` | [ ] |
+| # | `MODEL` | `STRATEGY` | CSV | Estado |
+|---|---|---|---|---|
+| 0 | `yolo11m.pt` | `por_dia` | `metricas_yolo11m_por_dia.csv` | [x] 18 épocas (early stopping) |
+| 1 | `yolo11m.pt` | `oficial` | `metricas_yolo11m_oficial.csv` | [x] 30 épocas |
+| 2 | `rtdetr-l.pt` | `por_dia` | `metricas_rtdetr-l_por_dia.csv` | [x] 27 épocas (early stopping) |
+| 3 | `yolo11m.pt` | `por_camara_PUCPR` | `metricas_yolo11m_por_camara_PUCPR.csv` | [x] 30 épocas |
+| 3 | `yolo11m.pt` | `por_camara_UFPR04` | `metricas_yolo11m_por_camara_UFPR04.csv` | [x] 20 épocas (cortó la cuota de Colab; mejor checkpoint en la época 13) |
+| 3 | `yolo11m.pt` | `por_camara_UFPR05` | `metricas_yolo11m_por_camara_UFPR05.csv` | [x] 20 épocas (`EPOCHS = 20` por la cuota de Colab) |
+| 4 | `rtdetr-l.pt` | `por_camara_PUCPR` | `metricas_rtdetr-l_por_camara_PUCPR.csv` | [ ] no realizada (opcional) |
 
-`yolo11m_por_dia` ya está hecho. Notas para RT-DETR-l:
+Notas para RT-DETR-l:
 
 - El notebook elige la clase `RTDETR` solo cuando `MODEL` contiene `rtdetr`.
 - Pesa más que YOLO11m: medir la 1ª época antes de dejarlo correr. Si da CUDA OOM, bajar `BATCH` a 8 y anotarlo en el CSV/informe.
 - Para latencia comparar `ms_total` (preproceso + inferencia + postproceso), porque YOLO paga NMS en el postproceso y RT-DETR no.
-  El CSV de `yolo11m_por_dia` se generó antes de agregar esas columnas: reevaluar `best.pt` con el 03 (secciones 0 a 2 y 4) para completarlas.
+  Los CSV de `yolo11m_por_dia` y `yolo11m_por_camara_UFPR04/UFPR05` no tienen esas columnas (se evaluaron con una versión anterior de la celda de evaluación):
+  la latencia comparable está en `results/latencia_misma_sesion.csv`.
 - Para comparar latencia, correr todo en el mismo tipo de GPU (T4).
 
 **Si Colab se corta durante el entrenamiento**
@@ -159,22 +211,47 @@ Para comparar modelos o estrategias entre sí conviene **no cambiar** `EPOCHS`, 
 3. En la celda de reanudación poner `RESUME = True`, ejecutarla y luego continuar con las secciones 4 y 5.
    Con `RESUME = False` (valor por defecto) la celda no hace nada, así que se puede usar "Ejecutar todo" sin riesgo.
 
+### 3. Comparativa (`04_comparativa.ipynb`)
+
+No necesita GPU ni el dataset: junta los CSV de `results/` (solo acepta los que tienen `dataset_id = e60503c5`) y arma las tablas y gráficos.
+Ejecutar las secciones 0 a 6 en local. La **sección 7** (umbral de confianza fijo, latencia en una misma sesión y figuras de PUCPR) es la única que necesita GPU:
+se corre en Colab con `RUN_UMBRAL = True`, con el zip y los `best.pt` en Drive, y genera `umbral_*.csv` y `latencia_misma_sesion.csv` en `Mi unidad/vpc2/runs/`, que se copian a `results/`.
+
+### 4. Porcentaje de ocupación (`05_ocupacion.ipynb`)
+
+Corre en local. Necesita `datasets/pklot_yolo/` y el `best.pt` de `yolo11m_por_dia` en `runs/yolo11m_por_dia/weights/` (no está en el repo; se baja de Drive).
+Si ya existe `results/ocupacion_por_dia.csv`, reutiliza la inferencia guardada y no necesita ni los pesos ni GPU (solo las figuras de la sección 6 usan el modelo).
+La lógica está en `src/ocupacion.py` y se prueba con cajas sintéticas:
+
+```bash
+uv run python tests/test_ocupacion.py
+```
+
+### 5. Demo (`src/demo.py`)
+
+Genera un timelapse de un día de una cámara, con las plazas en verde (libres) y rojo (ocupadas) y el % de ocupación actualizándose frame a frame:
+
+```bash
+uv run python src/demo.py --camara PUCPR --fecha 2012-09-17
+```
+
+Escribe `outputs/demo_PUCPR_2012-09-17.mp4` (no se versiona) y `docs/demo_ocupacion.gif`. Opciones: `--alpha` (suavizado del %, 1 = sin suavizar), `--conf`, `--fps`, `--gif-ancho`, `--gif-paso`.
+Para una demo honesta conviene un día del test de `por_dia` (el script avisa si no lo es).
+
 ## Hallazgos principales de la exploración
 
 - Clases balanceadas (~53% libres / 47% ocupadas). La categoría `spaces` (id 0) no se usa.
 - La cámara no viene en los metadatos, pero se recupera por la cantidad de plazas anotadas: PUCPR = 100, UFPR05 = 40, UFPR04 = 28.
-- 274 imágenes sin anotaciones (UFPR04 vacío, error de etiquetado) → descartar.
-- Sólo un subconjunto de las plazas visibles está anotado → habrá que definir una ROI en la demo.
-- Fuerte *leakage* temporal entre splits (frames a ~5 min de distancia) → evaluar también con split por día / por cámara.
+- 274 imágenes sin anotaciones (UFPR04 vacío, error de etiquetado) → se descartan (quedan 12.142 imágenes).
+- Solo un subconjunto de las plazas visibles está anotado, siempre el mismo por cámara (UFPR04 tiene dos disposiciones, porque cambió la vista): esa es la **ROI**, que `src/ocupacion.py` usa para contar solo las plazas con ground truth.
+- Fuerte *leakage* temporal entre splits (frames a ~5 min de distancia) → se evalúa también con split por día y por cámara.
 
 ## Estado y próximos pasos
 
 - [x] EDA (01)
 - [x] Preparación de datos y estrategias de split (02)
-- [x] Baseline YOLO11m con `por_dia` (03), con el split actual (`DATASET_ID = e60503c5`): mAP@0.5:0.95 en test de 0,924
-  (PUCPR 0,855, UFPR04 0,971, UFPR05 0,979)
-- [ ] YOLO11m con `oficial` y con `por_camara_*`
-- [ ] Segunda arquitectura (RT-DETR o Faster R-CNN) con la misma configuración
-- [ ] Comparativa de métricas y tiempos de inferencia
-- [ ] Porcentaje de ocupación por frame y definición de la ROI para la demo
-- [ ] Demo sobre video con tracking
+- [x] Entrenamiento y evaluación de YOLO11m con `oficial`, `por_dia` y `por_camara_*` (03)
+- [x] Segunda arquitectura (RT-DETR-l) con la misma configuración, sobre `por_dia`
+- [x] Comparativa de métricas y tiempos de inferencia, con umbral fijo y latencia en una misma sesión (04)
+- [x] Porcentaje de ocupación por imagen y definición de la ROI (05)
+- [x] Demo: timelapse de un día de PUCPR con el % de ocupación (MP4 y GIF)

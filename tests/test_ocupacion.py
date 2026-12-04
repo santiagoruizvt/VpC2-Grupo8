@@ -72,6 +72,21 @@ def test_metricas():
     assert oc.metricas_ocupacion([np.nan], [0.5])["n"] == 0
 
 
+def test_suavizar_ema():
+    assert np.allclose(oc.suavizar_ema([0.5, 0.5, 0.5]), 0.5)                      # constante
+    e = oc.suavizar_ema([0.0, 1.0, 1.0, 1.0], alpha=0.5)                            # escalón: sube de a poco
+    assert e.tolist() == [0.0, 0.5, 0.75, 0.875]
+    assert oc.suavizar_ema([0.2, 0.9], alpha=1.0).tolist() == [0.2, 0.9]            # alpha = 1 no suaviza
+    n = oc.suavizar_ema([np.nan, 0.4, np.nan, 0.8], alpha=0.5)                      # NaN al inicio y en medio
+    assert np.isnan(n[0]) and n[1] == 0.4 and n[2] == 0.4 and np.isclose(n[3], 0.6)
+    assert oc.suavizar_ema([]).shape == (0,)
+    try:
+        oc.suavizar_ema([0.1], alpha=0)
+        raise AssertionError("debía fallar con alpha = 0")
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     n = 0
     for nombre, f in sorted(globals().items()):
