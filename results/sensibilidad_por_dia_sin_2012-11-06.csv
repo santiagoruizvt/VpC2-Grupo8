@@ -1,0 +1,5 @@
+subset,criterio,run,dataset_id,n_imgs,mAP50,mAP50-95,mAP50-95 space-empty,mAP50-95 space-occupied
+test (global),todos los días,yolo11m_por_dia,e60503c5,1805,0.94842,0.9213,0.94067,0.90194
+test (global),sin 2012-11-06,yolo11m_por_dia,e60503c5,1706,0.98963,0.96232,0.97454,0.95009
+test | PUCPR,todos los días,yolo11m_por_dia,e60503c5,660,0.87822,0.84584,0.87681,0.81488
+test | PUCPR,sin 2012-11-06,yolo11m_por_dia,e60503c5,561,0.97932,0.94607,0.9632,0.92894
