@@ -1,0 +1,38 @@
+% =================================================================================
+% I. INTRODUCCIÓN  (~0,75 a 1 página)
+% Las pautas piden: contexto del problema y caso de estudio, objetivo del proyecto y
+% AL MENOS UN CASO REAL de aplicación de un proyecto similar con antigüedad no mayor a 8 años
+% (es decir, de 2018 en adelante). Citarlo con fuente verificable.
+% =================================================================================
+\section{Introducción}
+
+% --- Contexto del problema ----------------------------------------------------------
+% Buscar estacionamiento genera tránsito, demoras y emisiones; saber cuántas plazas hay libres
+% permite guiar a los conductores. Los sensores por plaza (magnéticos, ultrasónicos) son caros de
+% instalar y mantener; una cámara cubre decenas de plazas.
+\pendiente{Contexto: costo de buscar estacionamiento y ventajas de la visión por computadora frente a sensores por plaza.}
+
+% --- Caso real (obligatorio, 2018 o posterior) ----------------------------------------
+\pendiente{Caso real de un sistema similar en uso, de 2018 o posterior, con su referencia (\textbackslash cite).}
+
+% --- Antecedentes (breve: el foco del paper son los resultados propios) -------------------
+% PKLot [almeida2015pklot] y CNRPark+EXT [amato2017deep] abordan el problema como CLASIFICACIÓN
+% de recortes de plazas ya ubicadas. Acá se usa DETECCIÓN sobre la imagen completa, con detectores
+% de una etapa (YOLO [redmon2016yolo], en su versión YOLO11 [jocher2024yolo11]) y basados en
+% transformers (DETR [carion2020detr], RT-DETR [zhao2024rtdetr]), preentrenados en COCO [lin2014coco].
+Los trabajos de referencia sobre el tema, como PKLot~\cite{almeida2015pklot} y CNRPark+EXT~\cite{amato2017deep},
+plantean el problema como clasificación de recortes de plazas previamente ubicadas.
+\pendiente{Completar antecedentes en 3 o 4 oraciones y justificar por qué detección en lugar de clasificación.}
+
+% --- Objetivo y contribuciones --------------------------------------------------------
+El objetivo de este trabajo es desarrollar un prototipo que, a partir de la imagen completa de un estacionamiento,
+detecte las plazas libres y ocupadas y estime el porcentaje de ocupación. Las contribuciones son:
+\begin{itemize}
+  \item una evaluación con particiones por día y por cámara que evita la fuga temporal del split oficial
+        del dataset y cuantifica cuánto infla las métricas;
+  \item una comparación entre YOLO11m~\cite{jocher2024yolo11} y RT-DETR-l~\cite{zhao2024rtdetr} en precisión y en
+        latencia medida en la misma GPU;
+  \item el cálculo del porcentaje de ocupación dentro de la región anotada, con su error frente al ground truth;
+  \item un análisis de errores que detecta un día con etiquetas anómalas en una de las cámaras.
+\end{itemize}
+\pendiente{Revisar redacción de objetivo y contribuciones; cerrar con un párrafo que anticipe la estructura del paper.}

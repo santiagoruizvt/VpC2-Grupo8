@@ -1,0 +1,66 @@
+% =================================================================================
+% II. METODOLOGÍA, DISEÑO Y DESARROLLO  (~1,5 páginas)
+% Explicar QUÉ se hizo y, sobre todo, POR QUÉ (lo piden las pautas: justificación técnica).
+% Fuentes: notebooks 01 a 05, src/ocupacion.py, src/demo.py y README.
+% =================================================================================
+\section{Metodología, diseño y desarrollo}
+
+% ---------------------------------------------------------------------------------
+\subsection{Dataset y limpieza}
+% - PKLot [almeida2015pklot], export de Roboflow "PKLot v2 640": 12.416 imágenes de 640x640, anotaciones COCO,
+%   clases space-empty y space-occupied. Tres cámaras fijas: PUCPR (100 plazas anotadas), UFPR04 (28), UFPR05 (40).
+% - La cámara no viene en los metadatos: se recupera por la cantidad de plazas anotadas.
+% - Se descartan 274 imágenes sin anotaciones (error de etiquetado) -> 12.142 imágenes, 711.856 cajas.
+% - Solo un subconjunto de las plazas visibles está anotado, siempre el mismo por cámara: esa es la ROI.
+% - Las plazas de PUCPR son ~2,6 veces más chicas (área mediana ~1000 px^2 contra ~2600 px^2): ver Fig. 1.
+\pendiente{Describir el dataset, la limpieza y la ROI (ver comentarios).}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_camaras.jpg}
+  \caption{Una imagen del test de cada cámara con las plazas anotadas (verde: libre; rojo: ocupada).
+           Solo un subconjunto de las plazas visibles está anotado (la ROI), y las de PUCPR son mucho más chicas.}
+  \label{fig:camaras}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------
+\subsection{Estrategias de partición}
+% - El split oficial es aleatorio por imagen: frames casi idénticos (~5 min de diferencia) caen en train y test
+%   (mediana de 5 min al frame de train más cercano) -> fuga temporal (leakage).
+% - por_dia: cada día completo de cada cámara va a un único split (~70/15/15); el frame de train más cercano
+%   queda a >= 10 h. La semilla se elige entre 300 sorteos equilibrando valid contra train, sin mirar las etiquetas de test.
+% - por_camara_<CAM>: test = una cámara completa nunca vista; train/valid = las otras dos, por día (~85/15).
+% - Huella de los splits (DATASET_ID = e60503c5) para garantizar que todas las corridas usan los mismos datos.
+\pendiente{Explicar las tres estrategias y por qué el split oficial no sirve para medir generalización.}
+
+\begin{table}[t]
+  \centering
+  \caption{Imágenes por split en cada estrategia}
+  \label{tab:splits}
+  \input{tablas/tab_splits}
+\end{table}
+
+% ---------------------------------------------------------------------------------
+\subsection{Modelos y entrenamiento}
+% - YOLO11m [jocher2024yolo11] (una etapa, NMS) y RT-DETR-l [zhao2024rtdetr] (transformer, sin NMS), ambos
+%   preentrenados en COCO [lin2014coco], con fine-tuning (transfer learning) en Ultralytics.
+% - Configuración común: 640 px, batch 16, hasta 30 épocas, early stopping con paciencia 10 sobre el mAP de valid,
+%   semilla 42, aumentos por defecto de Ultralytics salvo flipud = 0. GPU NVIDIA T4 (Google Colab).
+% - Excepciones: por_camara_UFPR04 y _UFPR05 con 20 épocas (cuota de Colab).
+% - Justificar la elección: YOLO como referencia de tiempo real; RT-DETR como alternativa transformer que no usa NMS.
+\pendiente{Describir modelos, configuración de entrenamiento y justificar la elección de las dos arquitecturas.}
+
+% ---------------------------------------------------------------------------------
+\subsection{Evaluación}
+% - mAP@0,5 y mAP@0,5:0,95 (no dependen del umbral), global, por clase y por cámara.
+% - P, R y F1 con un umbral de confianza fijo de 0,25 para todos los modelos.
+% - Latencia: misma sesión y GPU (T4), FP16, batch 1, mediana de 200 imágenes, preproceso + inferencia + postproceso.
+\pendiente{Describir métricas y protocolo de medición de latencia.}
+
+% ---------------------------------------------------------------------------------
+\subsection{Porcentaje de ocupación y demo}
+% - Ocupación = ocupadas / (ocupadas + libres), contando solo detecciones (conf >= 0,25) cuyo centro cae en una
+%   plaza anotada (ROI). Error frente al ground truth: MAE en puntos porcentuales (pp) y correlación de Pearson.
+% - Demo (src/demo.py): timelapse de un día del test (PUCPR, 2012-09-17, 147 imágenes cada ~5 min) con las plazas
+%   coloreadas y el % de ocupación (Fig. de la demo en Resultados).
+\pendiente{Describir el cálculo de ocupación y la demo.}

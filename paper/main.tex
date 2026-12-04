@@ -1,0 +1,71 @@
+% =====================================================================================
+%  Paper IEEE (conference) - TP final Visión por Computadora II - CEIA - Grupo 8
+%
+%  Requisitos de las pautas (Pautas_Trabajo_Practico_Final.pdf):
+%    - Formato de conferencia IEEE, entre 4 y 6 páginas (obligatorio).
+%    - Resumen; Introducción (contexto, caso de estudio, objetivo y al menos UN caso real
+%      de un proyecto similar con antigüedad no mayor a 8 años); Metodología, diseño y desarrollo;
+%      Resultados experimentales y análisis; Conclusiones (al menos 5); Bibliografía (al menos 5).
+%    - Priorizar métricas y resultados propios por sobre teoría conocida.
+%
+%  Compilar: pdflatex -> bibtex -> pdflatex -> pdflatex (Overleaf y TeXstudio lo hacen solos).
+%  Tablas y figuras: las genera paper/generar_tablas_y_figuras.py a partir de results/.
+% =====================================================================================
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+% Marca de lo que falta escribir. Se ve en rojo en el PDF.
+% Para la versión final, descomentar la segunda línea: la compilación falla si queda alguno.
+\newcommand{\pendiente}[1]{\textcolor{red}{[PENDIENTE: #1]}}
+% \renewcommand{\pendiente}[1]{\errmessage{Queda un PENDIENTE: #1}}
+
+\begin{document}
+
+\title{Detección de plazas libres y estimación de la ocupación en estacionamientos con YOLO11 y RT-DETR:
+el efecto de la partición temporal de los datos}
+% \pendiente{Revisar el título (máximo ~15 palabras).}
+
+\author{
+\IEEEauthorblockN{Santiago Ruiz}
+\IEEEauthorblockA{\textit{Carrera de Especialización en Inteligencia Artificial (CEIA)} \\
+\textit{Facultad de Ingeniería, Universidad de Buenos Aires}\\
+Buenos Aires, Argentina \\
+\pendiente{correo}}
+\and
+\IEEEauthorblockN{Jeraldinne Molleda}
+\IEEEauthorblockA{\textit{Carrera de Especialización en Inteligencia Artificial (CEIA)} \\
+\textit{Facultad de Ingeniería, Universidad de Buenos Aires}\\
+Buenos Aires, Argentina \\
+\pendiente{correo}}
+}
+
+\maketitle
+
+\input{secciones/00_resumen}
+\input{secciones/01_introduccion}
+\input{secciones/02_metodologia}
+\input{secciones/03_resultados}
+\input{secciones/04_conclusiones}
+
+% Provisorio: lista todas las entradas del .bib aunque todavía no estén citadas en el texto.
+% Quitarlo cuando cada referencia tenga su \cite (las pautas piden al menos 5 referencias).
+\nocite{*}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}

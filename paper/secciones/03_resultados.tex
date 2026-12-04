@@ -1,0 +1,105 @@
+% =================================================================================
+% III. RESULTADOS EXPERIMENTALES Y ANÁLISIS  (~1,5 a 2 páginas)
+% Es la sección que más pesa según las pautas: cada afirmación respaldada con un número.
+% Las tablas se regeneran con paper/generar_tablas_y_figuras.py (no editarlas a mano).
+% Todas las cifras son sobre el TEST de cada estrategia, con DATASET_ID = e60503c5.
+% =================================================================================
+\section{Resultados experimentales y análisis}
+
+% ---------------------------------------------------------------------------------
+\subsection{Efecto de la fuga temporal}
+% - Con el split oficial, YOLO11m llega a 0,990 de mAP@0,5:0,95; con por_dia, 0,924 (-6,6 pts).
+% - La caída se concentra en PUCPR (-13,4 pts); en UFPR05 casi no cambia (-0,7 pts).
+% - Conclusión: el split oficial mide memoria de frames casi idénticos, no generalización a días nuevos.
+\pendiente{Analizar la Tabla~\ref{tab:leakage}.}
+
+\begin{table}[t]
+  \centering
+  \caption{mAP@0,5:0,95 de YOLO11m en test según la partición}
+  \label{tab:leakage}
+  \input{tablas/tab_leakage}
+\end{table}
+
+% ---------------------------------------------------------------------------------
+\subsection{YOLO11m frente a RT-DETR-l}
+% - Con la misma partición (por_dia) y configuración, YOLO11m supera a RT-DETR-l en mAP@0,5:0,95 (0,924 vs 0,856);
+%   la diferencia es mayor en mAP@0,5:0,95 que en mAP@0,5 -> RT-DETR ajusta peor las cajas.
+% - Con umbral fijo 0,25 el F1 global es casi igual (0,924 vs 0,926): ambos encuentran las mismas plazas.
+% - Latencia en la misma T4: 13,6 ms (~74 FPS) contra 25,8 ms (~39 FPS); RT-DETR no paga NMS pero su inferencia es ~2x.
+% - Ambos alcanzan tiempo real para un estacionamiento (una imagen cada varios segundos alcanza).
+\pendiente{Analizar la Tabla~\ref{tab:modelos} y justificar la elección de YOLO11m para la demo.}
+
+\begin{table}[t]
+  \centering
+  \caption{Comparación de arquitecturas (partición \textnormal{\texttt{por\_dia}}). Latencia en una T4, FP16, batch 1}
+  \label{tab:modelos}
+  \setlength{\tabcolsep}{4pt}
+  \input{tablas/tab_modelos}
+\end{table}
+
+% ---------------------------------------------------------------------------------
+\subsection{Generalización a una cámara no vista}
+% - Entrenando con dos cámaras y evaluando en la tercera, el mAP@0,5:0,95 cae a 0,00-0,07.
+% - PUCPR: prácticamente cero; sus plazas son ~2,6x más chicas y con otra perspectiva (Fig.~\ref{fig:camaras}).
+% - Implicancia práctica: para un estacionamiento nuevo hace falta fine-tuning con imágenes de esa cámara.
+\pendiente{Analizar la Tabla~\ref{tab:porcamara}.}
+
+\begin{table}[t]
+  \centering
+  \caption{YOLO11m entrenado con dos cámaras y evaluado en la tercera (\textnormal{\texttt{por\_camara}})}
+  \label{tab:porcamara}
+  \setlength{\tabcolsep}{4pt}
+  \input{tablas/tab_por_camara}
+\end{table}
+
+% ---------------------------------------------------------------------------------
+\subsection{Porcentaje de ocupación}
+% - UFPR04 y UFPR05: MAE de 0,02 y 0,16 pp (r = 1,000).
+% - PUCPR: MAE de 12,6 pp y r = 0,543, que se explica casi por completo por un día (ver la subsección siguiente);
+%   sin ese día, 0,81 pp y r = 0,997. Global: 4,72 pp en el test completo y 0,34 pp sin ese día.
+% - 44 de las 1805 imágenes no tienen ninguna detección dentro de la ROI y quedan fuera del cálculo.
+\pendiente{Analizar la Tabla~\ref{tab:ocupacion} y la Fig.~\ref{fig:ocupacion}.}
+
+\begin{table}[t]
+  \centering
+  \caption{Error del \% de ocupación por imagen (YOLO11m, \textnormal{\texttt{por\_dia}}, umbral 0,25)}
+  \label{tab:ocupacion}
+  \input{tablas/tab_ocupacion}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_ocupacion.pdf}
+  \caption{Ocupación predicha frente a la real en cada imagen del test de \texttt{por\_dia}. Las cruces son el día
+           2012-11-06 de PUCPR, cuyo ground truth es anómalo.}
+  \label{fig:ocupacion}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------
+\subsection{Análisis de errores: un día con etiquetas anómalas}
+% - El 2012-11-06 de PUCPR (99 imágenes de test) las etiquetas marcan ~1 % de ocupación, pero las imágenes muestran el
+%   estacionamiento lleno (verificado visualmente en una muestra aleatoria de 15 imágenes): Fig.~\ref{fig:anomalia}.
+% - Es un análisis de SENSIBILIDAD: las cifras oficiales son las del test completo. Sin ese día, el mAP@0,5:0,95 global
+%   pasa de 0,921 a 0,962 (results/sensibilidad_por_dia_sin_2012-11-06.csv; medido en local).
+% - Lección: los errores "del modelo" pueden ser errores de las etiquetas; auditar el ground truth antes de concluir.
+\pendiente{Analizar el día anómalo con la Fig.~\ref{fig:anomalia}.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_anomalia.jpg}
+  \caption{Ground truth de una imagen de PUCPR del 2012-11-06: casi todas las plazas están etiquetadas como libres
+           (verde), aunque el estacionamiento está lleno.}
+  \label{fig:anomalia}
+\end{figure}
+
+% ---------------------------------------------------------------------------------
+\subsection{Prototipo}
+% - Un frame de la demo (src/demo.py): cajas por plaza y % de ocupación frame a frame, sobre un día del test.
+\pendiente{Describir brevemente el prototipo y su uso (o quitar esta subsección si falta espacio).}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig_demo.png}
+  \caption{Frame de la demo sobre PUCPR el 2012-09-17 (día de test): plazas detectadas dentro de la ROI y ocupación estimada.}
+  \label{fig:demo}
+\end{figure}

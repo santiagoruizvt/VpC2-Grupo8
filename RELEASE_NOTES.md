@@ -1,5 +1,11 @@
 # Release Notes
 
+## Paper: esqueleto en LaTeX
+
+- Nueva carpeta `paper/` con el paper en formato de conferencia IEEE (`IEEEtran`, A4, en español), organizado según las pautas: Resumen, Introducción, Metodología, Resultados y análisis, Conclusiones y Bibliografía. Compila en Overleaf, en TeXstudio y con `latexmk`.
+- `paper/generar_tablas_y_figuras.py` genera las 5 tablas y las 4 figuras a partir de `results/` y del dataset, y verifica que todo corresponda al mismo `DATASET_ID`.
+- Las secciones traen un borrador de conclusiones y las cifras clave como guía; lo que falta escribir aparece marcado en rojo con `\pendiente{...}`.
+
 ## Detección de plazas libres en estacionamientos (PKLot): estado del proyecto
 
 Prototipo que detecta plazas libres y ocupadas en imágenes de estacionamientos y calcula el porcentaje de ocupación (TP de Visión por Computadora 2, CEIA).
