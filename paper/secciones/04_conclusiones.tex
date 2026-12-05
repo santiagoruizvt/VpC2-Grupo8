@@ -21,4 +21,8 @@
         un estacionamiento, donde basta procesar una imagen cada varios segundos.
 \end{enumerate}
 
-\pendiente{Trabajo futuro (2 o 3 oraciones): fine-tuning con pocas imágenes de una cámara nueva, seguimiento temporal en video continuo, otras condiciones (noche, lluvia).}
+Como trabajo futuro, se propone medir cuántas imágenes etiquetadas de una cámara nueva hacen falta para recuperar el
+desempeño con \emph{fine-tuning}, dado que sin ellas el modelo no generaliza. También se propone aprovechar la
+continuidad temporal del video (seguimiento de cada plaza entre frames) para estabilizar la estimación y cubrir los
+frames sin detecciones, y evaluar el sistema en condiciones que PKLot no cubre o cubre poco, como la noche y la lluvia
+intensa, donde se concentraron las imágenes sin detecciones.

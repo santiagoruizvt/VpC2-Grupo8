@@ -10,10 +10,19 @@
 % Buscar estacionamiento genera tránsito, demoras y emisiones; saber cuántas plazas hay libres
 % permite guiar a los conductores. Los sensores por plaza (magnéticos, ultrasónicos) son caros de
 % instalar y mantener; una cámara cubre decenas de plazas.
-\pendiente{Contexto: costo de buscar estacionamiento y ventajas de la visión por computadora frente a sensores por plaza.}
+Buscar estacionamiento en zonas congestionadas genera tránsito adicional, demoras y emisiones; saber de antemano
+cuántas plazas hay libres permite guiar a los conductores y planificar el uso del espacio. Las soluciones basadas en
+un sensor por plaza (magnético, ultrasónico o infrarrojo) son precisas, pero su costo de instalación y mantenimiento
+crece con el número de plazas. Una cámara fija, en cambio, cubre decenas de plazas a la vez y puede reutilizar la
+infraestructura de videovigilancia existente, a cambio de resolver un problema de visión por computadora sensible a la
+perspectiva, las oclusiones y las condiciones de iluminación.
 
 % --- Caso real (obligatorio, 2018 o posterior) ----------------------------------------
-\pendiente{Caso real de un sistema similar en uso, de 2018 o posterior, con su referencia (\textbackslash cite).}
+Este enfoque ya se aplica en estacionamientos reales. Bura et~al.~\cite{bura2018edge} desplegaron en 2018, en
+estacionamientos de la San José State University (California), una red de cámaras conectadas por una malla WiFi propia:
+cámaras con lente gran angular detectan las plazas libres y ocupadas con una red convolucional liviana que corre en
+dispositivos de borde, mientras otras cámaras leen las patentes en las entradas. Su motivación es la misma que la de
+este trabajo: reemplazar muchos sensores por plaza por pocas cámaras que cubren áreas grandes.
 
 % --- Antecedentes (breve: el foco del paper son los resultados propios) -------------------
 % PKLot [almeida2015pklot] y CNRPark+EXT [amato2017deep] abordan el problema como CLASIFICACIÓN
@@ -22,7 +31,15 @@
 % transformers (DETR [carion2020detr], RT-DETR [zhao2024rtdetr]), preentrenados en COCO [lin2014coco].
 Los trabajos de referencia sobre el tema, como PKLot~\cite{almeida2015pklot} y CNRPark+EXT~\cite{amato2017deep},
 plantean el problema como clasificación de recortes de plazas previamente ubicadas.
-\pendiente{Completar antecedentes en 3 o 4 oraciones y justificar por qué detección en lugar de clasificación.}
+PKLot aporta más de 12.000 imágenes de tres cámaras con cada plaza delimitada a mano, y CNRPark+EXT muestra que una
+red convolucional pequeña (mAlexNet) alcanza alta exactitud por recorte y puede ejecutarse en cámaras inteligentes.
+Ese planteo exige dibujar de antemano el polígono de cada plaza para cada cámara y clasificar los recortes de a uno.
+En este trabajo se usa, en cambio, \emph{detección} sobre la imagen completa, con un detector de una etapa
+(YOLO~\cite{redmon2016yolo}, en su versión YOLO11~\cite{jocher2024yolo11}) y uno basado en
+\emph{transformers} (DETR~\cite{carion2020detr}, en su variante de tiempo real RT-DETR~\cite{zhao2024rtdetr}),
+ambos preentrenados en COCO~\cite{lin2014coco}: una sola pasada por imagen localiza y clasifica todas las plazas,
+el conteo de libres y ocupadas sale directamente de las cajas, y se aprovechan arquitecturas mantenidas y optimizadas
+para inferencia en tiempo real.
 
 % --- Objetivo y contribuciones --------------------------------------------------------
 El objetivo de este trabajo es desarrollar un prototipo que, a partir de la imagen completa de un estacionamiento,
@@ -35,4 +52,6 @@ detecte las plazas libres y ocupadas y estime el porcentaje de ocupación. Las c
   \item el cálculo del porcentaje de ocupación dentro de la región anotada, con su error frente al ground truth;
   \item un análisis de errores que detecta un día con etiquetas anómalas en una de las cámaras.
 \end{itemize}
-\pendiente{Revisar redacción de objetivo y contribuciones; cerrar con un párrafo que anticipe la estructura del paper.}
+La Sección~II describe el dataset, las particiones, los modelos y el protocolo de evaluación; la Sección~III presenta
+y analiza los resultados, incluidos el error del porcentaje de ocupación y el día con etiquetas anómalas; y la
+Sección~IV resume las conclusiones y el trabajo futuro.
