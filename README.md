@@ -68,7 +68,8 @@ src/
 └── demo.py                         # demo: timelapse con plazas y % de ocupación (MP4 + GIF)
 tests/test_ocupacion.py             # pruebas con cajas sintéticas
 results/                            # CSV de métricas y de ocupación (versionados; ver results/README.md)
-docs/demo_ocupacion.gif             # GIF de la demo
+docs/demo_ocupacion.gif             # GIF de la demo (PUCPR)
+docs/demo_UFPR05_2013-03-20.gif     # GIF de la segunda demo (UFPR05)
 paper/                             # paper IEEE (LaTeX y PDF); tablas y figuras generadas desde results/
 ```
 
@@ -81,6 +82,10 @@ Cifras sobre el **test** de cada estrategia, con `DATASET_ID = e60503c5` (detall
 ![Demo](docs/demo_ocupacion.gif)
 
 *Demo: PUCPR, 2012-09-17 (día del test de `por_dia`, que el modelo no vio al entrenar). Cada frame es una imagen real, tomada cada ~5 min.*
+
+![Demo UFPR05](docs/demo_UFPR05_2013-03-20.gif)
+
+*Segunda demo: UFPR05, 2013-03-20 (también un día del test de `por_dia`). Otra perspectiva y plazas ~2,6 veces más grandes que en PUCPR; la ocupación va de 2 % a 100 %. El modelo es el mismo `yolo11m_por_dia`, entrenado con las tres cámaras: lo que no vio es ese día, no la cámara.*
 
 **Detección: mAP@0.5:0.95**
 
@@ -243,6 +248,12 @@ uv run python src/demo.py --camara PUCPR --fecha 2012-09-17
 
 Escribe `outputs/demo_PUCPR_2012-09-17.mp4` (no se versiona) y `docs/demo_ocupacion.gif`. Opciones: `--alpha` (suavizado del %, 1 = sin suavizar), `--conf`, `--fps`, `--gif-ancho`, `--gif-paso`.
 Para una demo honesta conviene un día del test de `por_dia` (el script avisa si no lo es).
+
+La segunda demo (UFPR05) se generó con:
+
+```bash
+uv run python src/demo.py --camara UFPR05 --fecha 2013-03-20 --gif docs/demo_UFPR05_2013-03-20.gif
+```
 
 ## Hallazgos principales de la exploración
 

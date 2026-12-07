@@ -15,7 +15,7 @@ Prototipo que detecta plazas libres y ocupadas en imágenes de estacionamientos 
 - **Comparativa (04):** mAP, P/R/F1 con un umbral fijo y latencia medida en una misma sesión. En `por_dia`, YOLO11m obtiene un mAP@0.5:0.95 de 0,924 con 13,6 ms por imagen (~74 FPS); RT-DETR-l, 0,856 con 25,8 ms.
 - **Hallazgos:** el split oficial infla el mAP por *leakage* temporal (0,990 contra 0,924); el modelo no generaliza a una cámara no vista (mAP de 0,00 a 0,07); un día de PUCPR (2012-11-06) tiene el ground truth anómalo.
 - **Ocupación (05):** % de ocupación por imagen dentro de la ROI de plazas anotadas, con un error absoluto medio de 4,7 pp en el test completo y de 0,34 pp sin el día anómalo.
-- **Demo:** `src/demo.py` genera un timelapse (MP4 y GIF) de un día de test con las plazas coloreadas y el % de ocupación.
+- **Demo:** `src/demo.py` genera un timelapse (MP4 y GIF) de un día de test con las plazas coloreadas y el % de ocupación. Se agregan dos demos de ocupacion, PUCPR y UFPR05
 - **Reproducibilidad:** entorno con `uv` (`pyproject.toml` y `uv.lock`), métricas versionadas en `results/` y tests de la lógica de ocupación.
 
 ## Workflows compartidos
