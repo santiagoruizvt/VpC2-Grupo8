@@ -1,5 +1,11 @@
 # Release Notes
 
+## Paper final
+
+- `paper/main.pdf`: paper en formato de conferencia IEEE (5 páginas, en español) con Resumen, Introducción, Metodología, Resultados y análisis, 6 conclusiones y 8 referencias, incluido el caso real de Bura et al. (2018).
+- Fuentes LaTeX en `paper/`, que compilan en Overleaf, TeXstudio o con `latexmk`. `paper/generar_tablas_y_figuras.py` genera las 5 tablas y las 4 figuras a partir de `results/` y verifica el `DATASET_ID`.
+- El README enlaza el paper.
+
 ## Detección de plazas libres en estacionamientos (PKLot): estado del proyecto
 
 Prototipo que detecta plazas libres y ocupadas en imágenes de estacionamientos y calcula el porcentaje de ocupación (TP de Visión por Computadora 2, CEIA).

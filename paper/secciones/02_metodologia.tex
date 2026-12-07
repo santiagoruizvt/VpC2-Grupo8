@@ -1,0 +1,121 @@
+% =================================================================================
+% II. METODOLOGÍA, DISEÑO Y DESARROLLO  (~1,5 páginas)
+% Explicar QUÉ se hizo y, sobre todo, POR QUÉ (lo piden las pautas: justificación técnica).
+% Fuentes: notebooks 01 a 05, src/ocupacion.py, src/demo.py y README.
+% =================================================================================
+\section{Metodología, diseño y desarrollo}
+
+% ---------------------------------------------------------------------------------
+\subsection{Dataset y limpieza}
+% - PKLot [almeida2015pklot], export de Roboflow "PKLot v2 640": 12.416 imágenes de 640x640, anotaciones COCO,
+%   clases space-empty y space-occupied. Tres cámaras fijas: PUCPR (100 plazas anotadas), UFPR04 (28), UFPR05 (40).
+% - La cámara no viene en los metadatos: se recupera por la cantidad de plazas anotadas.
+% - Se descartan 274 imágenes sin anotaciones (error de etiquetado) -> 12.142 imágenes, 711.856 cajas.
+% - Solo un subconjunto de las plazas visibles está anotado, siempre el mismo por cámara: esa es la ROI.
+% - Las plazas de PUCPR son ~2,6 veces más chicas (área mediana ~1000 px^2 contra ~2600 px^2): ver Fig. 1.
+Se usa PKLot~\cite{almeida2015pklot} en la exportación de Roboflow \emph{PKLot v2 640}: 12.416 imágenes de
+$640\times640$ píxeles con anotaciones en formato COCO y dos clases, \texttt{space-empty} y \texttt{space-occupied}.
+Las imágenes provienen de tres cámaras fijas: PUCPR (100 plazas anotadas), UFPR04 (28) y UFPR05 (40), tomadas
+aproximadamente cada 5 minutos durante el día y en condiciones de sol, nublado y lluvia. Como la cámara no figura en los
+metadatos de la exportación, se recupera a partir de la cantidad de plazas anotadas, y la fecha y hora, del nombre del
+archivo. Se descartan 274 imágenes sin ninguna anotación (error de etiquetado), con lo que quedan 12.142 imágenes y
+711.856 cajas.
+
+En cada cámara solo está anotado un subconjunto de las plazas visibles, y es siempre el mismo (Fig.~\ref{fig:camaras}).
+A ese conjunto de plazas se lo llama región de interés (ROI): el modelo aprende a detectar únicamente las plazas de la ROI,
+y el porcentaje de ocupación se calcula sobre ella. Las plazas de PUCPR son además unas 2,6 veces más chicas que las de las
+cámaras UFPR (área mediana de $\sim$1.000 contra $\sim$2.600 px$^2$), lo que las hace más difíciles de localizar.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_camaras.jpg}
+  \caption{Una imagen del test de cada cámara con las plazas anotadas (verde: libre; rojo: ocupada).
+           Solo un subconjunto de las plazas visibles está anotado (la ROI), y las de PUCPR son mucho más chicas.}
+  \label{fig:camaras}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------
+\subsection{Estrategias de partición}
+% - El split oficial es aleatorio por imagen: frames casi idénticos (~5 min de diferencia) caen en train y test
+%   (mediana de 5 min al frame de train más cercano) -> fuga temporal (leakage).
+% - por_dia: cada día completo de cada cámara va a un único split (~70/15/15); el frame de train más cercano
+%   queda a >= 10 h. La semilla se elige entre 300 sorteos equilibrando valid contra train, sin mirar las etiquetas de test.
+% - por_camara_<CAM>: test = una cámara completa nunca vista; train/valid = las otras dos, por día (~85/15).
+% - Huella de los splits (DATASET_ID = e60503c5) para garantizar que todas las corridas usan los mismos datos.
+Se comparan tres estrategias (Tabla~\ref{tab:splits}):
+\begin{itemize}
+  \item \texttt{oficial}: la partición aleatoria por imagen de la exportación. Como las imágenes son frames de la misma
+        cámara tomados cada pocos minutos, casi cada imagen de test tiene una casi idéntica en train (la mediana de la
+        distancia al frame de train más cercano es de 5 minutos). Esta fuga temporal hace que el test mida la capacidad de
+        recordar escenas ya vistas, no la de generalizar a días nuevos.
+  \item \texttt{por\_dia}: cada día completo de cada cámara va a un único split ($\sim$70/15/15~\%), de modo que el frame de
+        train más cercano a uno de test queda a 10 horas o más. La semilla del sorteo se elige entre 300 candidatas
+        equilibrando valid contra train, sin mirar las etiquetas de test. Es la partición principal del trabajo.
+  \item \texttt{por\_camara\_<CAM>}: el test es una cámara completa que el modelo nunca vio, y train y valid se forman con
+        las otras dos, también separadas por día ($\sim$85/15~\%). Mide la generalización a un estacionamiento nuevo.
+\end{itemize}
+Cada partición se guarda con una huella de los archivos (\texttt{DATASET\_ID} = \texttt{e60503c5}) que se verifica en
+cada entrenamiento y evaluación, para garantizar que todas las corridas usan exactamente los mismos datos.
+
+\begin{table}[t]
+  \centering
+  \caption{Imágenes por split en cada estrategia}
+  \label{tab:splits}
+  \input{tablas/tab_splits}
+\end{table}
+
+% ---------------------------------------------------------------------------------
+\subsection{Modelos y entrenamiento}
+% - YOLO11m [jocher2024yolo11] (una etapa, NMS) y RT-DETR-l [zhao2024rtdetr] (transformer, sin NMS), ambos
+%   preentrenados en COCO [lin2014coco], con fine-tuning (transfer learning) en Ultralytics.
+% - Configuración común: 640 px, batch 16, hasta 30 épocas, early stopping con paciencia 10 sobre el mAP de valid,
+%   semilla 42, aumentos por defecto de Ultralytics salvo flipud = 0. GPU NVIDIA T4 (Google Colab).
+% - Excepciones: por_camara_UFPR04 y _UFPR05 con 20 épocas (cuota de Colab).
+% - Justificar la elección: YOLO como referencia de tiempo real; RT-DETR como alternativa transformer que no usa NMS.
+Se comparan dos familias de detectores con filosofías distintas. YOLO11m~\cite{jocher2024yolo11} (20,0~M de parámetros,
+67,8~GFLOPs) es un detector convolucional de una etapa que requiere supresión de no máximos (NMS) para eliminar cajas
+duplicadas; es la referencia habitual en aplicaciones de tiempo real. RT-DETR-l~\cite{zhao2024rtdetr} (32,0~M de parámetros,
+105,3~GFLOPs) es un detector basado en \emph{transformers} que predice un conjunto de cajas sin NMS; se eligió como la
+alternativa de tiempo real más directa a YOLO, con la hipótesis de que la atención global podría ayudar en escenas con
+muchas plazas pequeñas y regulares. Ambos parten de pesos preentrenados en COCO~\cite{lin2014coco} y se ajustan
+(\emph{fine-tuning}) con Ultralytics.
+
+La configuración es común a todas las corridas: imágenes de 640~px, batch 16, hasta 30 épocas con \emph{early stopping}
+de paciencia 10 sobre la métrica de validación, semilla 42 y los aumentos por defecto de Ultralytics salvo el volteo
+vertical (\texttt{flipud} = 0), que no tiene sentido para una cámara fija. Se entrenó en una GPU NVIDIA T4 de Google Colab.
+Por límites de cuota, los modelos \texttt{por\_camara\_UFPR04} y \texttt{por\_camara\_UFPR05} se entrenaron con 20 épocas.
+
+% ---------------------------------------------------------------------------------
+\subsection{Evaluación}
+% - mAP@0,5 y mAP@0,5:0,95 (no dependen del umbral), global, por clase y por cámara.
+% - P, R y F1 con un umbral de confianza fijo de 0,25 para todos los modelos.
+% - Latencia: misma sesión y GPU (T4), FP16, batch 1, mediana de 200 imágenes, preproceso + inferencia + postproceso.
+La métrica principal es el mAP@0,5:0,95 (promedio del AP con umbrales de IoU de 0,5 a 0,95), que premia cajas bien
+ajustadas; se informa también el mAP@0,5. Ambas se calculan en el test de cada estrategia, en forma global, por clase y
+por cámara, y no dependen del umbral de confianza. Para comparar los modelos en condiciones de uso se calculan además
+precisión (P), recall (R) y F1 con un umbral de confianza fijo de 0,25, el mismo para todos, en lugar del umbral de F1
+máximo que reporta Ultralytics por defecto y que difiere entre modelos.
+
+La latencia de ambos modelos se mide en la misma sesión y la misma GPU (T4), en FP16 y con batch 1, procesando
+200 imágenes de test de a una: el tiempo por imagen es la suma de las medianas de preproceso, inferencia y postproceso
+(que incluye el NMS en YOLO).
+Medir en la misma sesión evita las diferencias de hardware y carga entre sesiones de Colab.
+
+% ---------------------------------------------------------------------------------
+\subsection{Porcentaje de ocupación y demo}
+% - Ocupación = ocupadas / (ocupadas + libres), contando solo detecciones (conf >= 0,25) cuyo centro cae en una
+%   plaza anotada (ROI). Error frente al ground truth: MAE en puntos porcentuales (pp) y correlación de Pearson.
+% - Demo (src/demo.py): timelapse de un día del test (PUCPR, 2012-09-17, 147 imágenes cada ~5 min) con las plazas
+%   coloreadas y el % de ocupación (Fig. de la demo en Resultados).
+El porcentaje de ocupación de una imagen se define como
+\begin{equation}
+  \text{ocupación} = \frac{N_\text{ocupadas}}{N_\text{ocupadas} + N_\text{libres}} \times 100,
+\end{equation}
+contando solo las detecciones con confianza $\geq 0{,}25$ cuyo centro cae dentro de alguna plaza anotada (la ROI).
+Las detecciones fuera de la ROI se descartan, porque el ground truth no las incluye. El valor real se calcula igual con las
+etiquetas. El error se mide por imagen con el error absoluto medio (MAE) en puntos porcentuales (pp) y con la correlación de
+Pearson ($r$) entre la ocupación predicha y la real.
+
+El prototipo (\texttt{src/demo.py}) procesa en orden cronológico las imágenes de un día del test y genera un video con
+las plazas detectadas coloreadas (verde: libre; rojo: ocupada) y el porcentaje de ocupación, suavizado con una media
+móvil exponencial ($\alpha = 0{,}7$) para que el número no oscile entre frames consecutivos.

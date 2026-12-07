@@ -1,0 +1,29 @@
+% =================================================================================
+% IV. CONCLUSIONES  (~0,5 páginas). Las pautas piden AL MENOS 5 conclusiones.
+% Borrador a partir de los resultados: revisar redacción, no agregar cifras que no estén en las tablas.
+% =================================================================================
+\section{Conclusiones}
+
+\begin{enumerate}
+  \item \textbf{La partición define qué se mide.} El split aleatorio por imagen da un mAP@0,5:0,95 de 0,990, contra
+        0,924 al separar por día: unos 3 puntos se deben a la fuga temporal entre frames casi idénticos y unos 4, a un día
+        mal etiquetado cuyo error la fuga oculta. Para estimar el desempeño en días nuevos hay que separar por día.
+  \item \textbf{YOLO11m es la mejor opción para este problema.} Supera a RT-DETR-l en precisión de cajas
+        (0,924 contra 0,856 de mAP@0,5:0,95) y es casi el doble de rápido (13,6 contra 25,8~ms por imagen en una T4),
+        con un F1 prácticamente igual a umbral fijo.
+  \item \textbf{No hay generalización a una cámara nueva.} Entrenado con dos cámaras, el modelo cae a un
+        mAP@0,5:0,95 de entre 0,00 y 0,07 en la tercera: un despliegue en otro estacionamiento requiere
+        \textit{fine-tuning} con imágenes propias.
+  \item \textbf{La estimación de ocupación es precisa en las cámaras conocidas.} El error absoluto medio es de 0,34~pp
+        sin el día anómalo, suficiente para informar plazas libres a los conductores.
+  \item \textbf{La calidad de las etiquetas condiciona la evaluación.} Un único día con ground truth anómalo explica
+        casi todo el error de PUCPR; auditar las etiquetas evitó atribuir al modelo un error que no era suyo.
+  \item \textbf{El sistema funciona en tiempo real.} A unos 74 FPS en una T4, la latencia no es una limitación para
+        un estacionamiento, donde basta procesar una imagen cada varios segundos.
+\end{enumerate}
+
+Como trabajo futuro, se propone medir cuántas imágenes etiquetadas de una cámara nueva hacen falta para recuperar el
+desempeño con \emph{fine-tuning}, dado que sin ellas el modelo no generaliza. También se propone aprovechar la
+continuidad temporal del video (seguimiento de cada plaza entre frames) para estabilizar la estimación y cubrir los
+frames sin detecciones, y evaluar el sistema en condiciones que PKLot no cubre o cubre poco, como la noche y la lluvia
+intensa, donde se concentraron las imágenes sin detecciones.
