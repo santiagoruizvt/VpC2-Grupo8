@@ -14,6 +14,11 @@ con un modelo de detección de objetos y calcula el **porcentaje de ocupación**
 - Cálculo automático del porcentaje de ocupación.
 - Demo final: inferencia sobre un video corto de un estacionamiento, mostrando cómo se actualiza la disponibilidad.
 
+## Paper
+
+**[paper/main.pdf](paper/main.pdf)**: *Detección de plazas libres y estimación de la ocupación en estacionamientos con YOLO11 y RT-DETR:
+el efecto de la partición temporal de los datos* (formato de conferencia IEEE, 5 páginas). Fuentes LaTeX y cómo compilarlas en [paper/](paper/README.md).
+
 ## Dataset
 
 [PKLot](https://www.kaggle.com/datasets/ammarnassanalhajali/pklot-dataset) (export de Roboflow *PKLot v2 640*, licencia CC BY 4.0):
@@ -64,6 +69,7 @@ src/
 tests/test_ocupacion.py             # pruebas con cajas sintéticas
 results/                            # CSV de métricas y de ocupación (versionados; ver results/README.md)
 docs/demo_ocupacion.gif             # GIF de la demo
+paper/                             # paper IEEE (LaTeX y PDF); tablas y figuras generadas desde results/
 ```
 
 Lo que generan los notebooks **no se versiona** (debe estar en el `.gitignore`): `archive/`, `datasets/`, `runs/`, `outputs/`, `*.pt`, `*.zip` y `*.mp4`.
@@ -255,3 +261,4 @@ Para una demo honesta conviene un día del test de `por_dia` (el script avisa si
 - [x] Comparativa de métricas y tiempos de inferencia, con umbral fijo y latencia en una misma sesión (04)
 - [x] Porcentaje de ocupación por imagen y definición de la ROI (05)
 - [x] Demo: timelapse de un día de PUCPR con el % de ocupación (MP4 y GIF)
+- [x] Paper en formato IEEE (`paper/main.pdf`)

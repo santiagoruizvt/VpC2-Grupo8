@@ -8,5 +8,3 @@
 *.out
 *.synctex.gz
 *.toc
-# El PDF se versiona recién en la entrega final (quitar esta línea entonces)
-main.pdf
