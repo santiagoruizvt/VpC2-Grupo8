@@ -10,13 +10,20 @@
 \subsection{Efecto de la fuga temporal}
 % - Con el split oficial, YOLO11m llega a 0,990 de mAP@0,5:0,95; con por_dia, 0,924 (-6,6 pts).
 % - La caída se concentra en PUCPR (-13,4 pts); en UFPR05 casi no cambia (-0,7 pts).
-% - Conclusión: el split oficial mide memoria de frames casi idénticos, no generalización a días nuevos.
+% - Descomposición (results/sensibilidad_por_dia_sin_2012-11-06.csv): sin el día anómalo por_dia da 0,962, así que
+%   ~3 pts son fuga (0,990 vs 0,962) y ~4 el día anómalo (0,962 vs 0,921). En PUCPR: ~4 y ~10 pts.
+% - El día 2012-11-06 tiene 70 imágenes en train, 15 en valid y 14 en test del split oficial; en por_dia, las 99 en test.
 La Tabla~\ref{tab:leakage} muestra el mismo modelo y la misma configuración evaluados con dos particiones distintas.
 Con el split \texttt{oficial}, YOLO11m alcanza un mAP@0,5:0,95 de 0,990, un valor casi perfecto; con \texttt{por\_dia},
 baja a 0,924 (6,6 puntos menos). La caída no es pareja: se concentra en PUCPR ($-$13,4 puntos), la cámara de plazas más
-chicas y más variables entre días, mientras que en UFPR05 casi no cambia ($-$0,7 puntos). Como la única diferencia es
-cómo se separan las imágenes, la brecha mide cuánto aporta la fuga temporal: con el split oficial el modelo es evaluado
-sobre frames casi idénticos a los de entrenamiento. Por eso, en el resto del trabajo se usa \texttt{por\_dia} como
+chicas y más variables entre días, mientras que en UFPR05 casi no cambia ($-$0,7 puntos). La brecha tiene dos causas, que se separan con
+el análisis de sensibilidad de la Sección~\ref{sec:anomalia}. Sin el día 2012-11-06 de PUCPR, cuyas etiquetas son
+anómalas, \texttt{por\_dia} alcanza 0,962: unos 3 puntos de la brecha (0,990 contra 0,962) corresponden a la fuga
+temporal, porque con el split oficial el modelo es evaluado sobre frames casi idénticos a los de entrenamiento, y unos 4
+(0,962 contra 0,921, en la misma evaluación) se deben a ese día. El split oficial oculta el error de etiquetado: 70 de
+las 99 imágenes del día quedan en train, el modelo aprende sus etiquetas erróneas y las reproduce en las 14 de test;
+en \texttt{por\_dia}, en cambio, el día completo está en test y el modelo, que predice bien, es penalizado. En PUCPR la
+descomposición es de unos 4 puntos por fuga y unos 10 por el día anómalo. Por eso, en el resto del trabajo se usa \texttt{por\_dia} como
 estimación del desempeño en días nuevos.
 
 \begin{table}[t]
@@ -107,7 +114,7 @@ ROI y la ocupación no se puede estimar; son mayormente imágenes con lluvia y a
 \end{figure*}
 
 % ---------------------------------------------------------------------------------
-\subsection{Análisis de errores: un día con etiquetas anómalas}
+\subsection{Análisis de errores: un día con etiquetas anómalas}\label{sec:anomalia}
 % - El 2012-11-06 de PUCPR (99 imágenes de test) las etiquetas marcan ~1 % de ocupación, pero las imágenes muestran el
 %   estacionamiento lleno (verificado visualmente en una muestra aleatoria de 15 imágenes): Fig.~\ref{fig:anomalia}.
 % - Es un análisis de SENSIBILIDAD: las cifras oficiales son las del test completo. Sin ese día, el mAP@0,5:0,95 global

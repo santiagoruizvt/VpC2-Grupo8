@@ -5,8 +5,9 @@
 \section{Conclusiones}
 
 \begin{enumerate}
-  \item \textbf{La partición define qué se mide.} El split aleatorio por imagen infla el mAP@0,5:0,95 de 0,924 a 0,990
-        por fuga temporal entre frames casi idénticos; para estimar el desempeño en días nuevos hay que separar por día.
+  \item \textbf{La partición define qué se mide.} El split aleatorio por imagen da un mAP@0,5:0,95 de 0,990, contra
+        0,924 al separar por día: unos 3 puntos se deben a la fuga temporal entre frames casi idénticos y unos 4, a un día
+        mal etiquetado cuyo error la fuga oculta. Para estimar el desempeño en días nuevos hay que separar por día.
   \item \textbf{YOLO11m es la mejor opción para este problema.} Supera a RT-DETR-l en precisión de cajas
         (0,924 contra 0,856 de mAP@0,5:0,95) y es casi el doble de rápido (13,6 contra 25,8~ms por imagen en una T4),
         con un F1 prácticamente igual a umbral fijo.
